@@ -1,11 +1,64 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
-  android:layout_width="match_parent" android:layout_height="match_parent" android:padding="10dp" android:background="#1A211F">
-  <ImageView android:id="@+id/img" android:layout_width="0dp" android:layout_height="match_parent"
-    android:layout_weight="2" android:scaleType="centerCrop" android:contentDescription="Foto da atração"/>
-  <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="3"
-    android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="12dp">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Próxima atração" android:textColor="#9AA8A3" android:textSize="12sp"/>
-    <TextView android:id="@+id/name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:text="Abra o app e cole o link" android:textColor="#E8EEEB" android:textSize="17sp" android:textStyle="bold"/>
-    <TextView android:id="@+id/when" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#4FC3B5" android:textSize="14sp"/>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="#1A211F">
+
+  <ImageView
+    android:id="@+id/img"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scaleType="centerCrop"
+    android:contentDescription="Foto da atração" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="top|end"
+    android:padding="12dp"
+    android:background="#4D000000">
+
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="Próxima atração"
+      android:textColor="#D0DBD7"
+      android:textSize="13sp"
+      android:gravity="end"
+      android:shadowColor="#CC000000"
+      android:shadowDx="1"
+      android:shadowDy="1"
+      android:shadowRadius="4" />
+
+    <TextView
+      android:id="@+id/name"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:maxLines="2"
+      android:ellipsize="end"
+      android:text="Abra o app e cole o link"
+      android:textColor="#FFFFFF"
+      android:textSize="22sp"
+      android:textStyle="bold"
+      android:gravity="end"
+      android:shadowColor="#E6000000"
+      android:shadowDx="1"
+      android:shadowDy="2"
+      android:shadowRadius="6" />
+
+    <TextView
+      android:id="@+id/when"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:textColor="#4FC3B5"
+      android:textSize="16sp"
+      android:textStyle="bold"
+      android:gravity="end"
+      android:shadowColor="#E6000000"
+      android:shadowDx="1"
+      android:shadowDy="1"
+      android:shadowRadius="4" />
   </LinearLayout>
-</LinearLayout>
+</FrameLayout>
+
