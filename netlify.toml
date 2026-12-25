@@ -1,0 +1,9 @@
+[build]
+  command = "mkdir -p dist && cp index.html sync.js sw.js manifest.json icon-*.png dist/"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

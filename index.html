@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu Roteiro de Viagem</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f766e">
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#17231f;--mute:#5d6b66;--line:#dde3e0;--acc:#0f766e;--on:#fff;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root{--bg:#101513;--card:#1a211f;--ink:#e8eeeb;--mute:#9aa8a3;--line:#2d3734;--acc:#4fc3b5;--on:#06221e;--warn:#f0a94b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:22px 0 8px;display:flex;justify-content:space-between;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.mute{color:var(--mute);font-size:.88rem}.warn{color:var(--warn);font-size:.88rem}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+label{display:block;font-size:.85rem;color:var(--mute);margin:10px 0 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;cursor:pointer;text-decoration:none;color:inherit;display:inline-block}
+.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.done h3{text-decoration:line-through;color:var(--mute)}
+h3{margin:2px 0;font-size:1.05rem;overflow-wrap:anywhere}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 4px 14px #0004;padding:14px 20px}
+dialog{width:min(540px,100% - 20px);max-height:92vh;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:16px}
+dialog::backdrop{background:#0008}
+ .pics{display:flex;gap:8px;overflow-x:auto;margin-top:8px}.pics div{flex:none;position:relative}.pics img{width:96px;height:96px;object-fit:cover;border-radius:10px;display:block;cursor:pointer}
+.pics button{position:absolute;top:2px;right:2px;padding:0 8px}#view img{max-width:100%;max-height:75vh;display:block;margin:auto}
+#next{display:flex;gap:12px;align-items:center;aspect-ratio:5/2;overflow:hidden}#next img{height:100%;width:40%;object-fit:cover;border-radius:10px}#next div{min-width:0}
+#next[hidden]{display:none}
+.total{font-size:1.6rem;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">Meu roteiro</h1>
+<p class="mute" id="status">Carregando…</p>
+<div class="card" id="next" hidden></div>
+<div class="card">
+  <div class="mute">Total previsto da viagem</div>
+  <div class="total" id="total">R$ 0,00</div>
+  <div class="mute" id="detail"></div>
+  <div class="row"><button id="cfgBtn" disabled>Ajustar viagem</button><button id="copyBtn">Copiar roteiro</button><button id="shareBtn" disabled>Compartilhar</button><button id="joinBtn" disabled>Abrir link</button></div>
+</div>
+<div id="list"></div>
+<button class="pri fab" id="add" disabled>+ Adicionar local</button>
+</main>
+
+<dialog id="dlg"><form id="f">
+  <h3 id="dlgTitle">Novo local</h3>
+  <label>Local<input name="name" required></label>
+  <div class="two"><label>Data<input type="date" name="date" required></label><label>Horário<input type="time" name="time"></label></div>
+  <label>Categoria<select name="cat"><option>Passeio</option><option>Restaurante</option><option>Museu</option><option>Transporte</option><option>Hospedagem</option><option>Compras</option><option>Outro</option></select></label>
+  <label>Link do Maps (vazio = busca pelo nome)<input type="url" name="maps" placeholder="https://"></label>
+  <label>Site<input type="url" name="site" placeholder="https://"></label>
+  <div class="two"><label>Ingresso por pessoa<input type="number" name="ticket" min="0" step="0.01" inputmode="decimal"></label><label>Ticket médio por pessoa<input type="number" name="avg" min="0" step="0.01" inputmode="decimal"></label></div>
+  <label><input type="checkbox" name="booked" style="width:auto"> Ingresso/reserva já comprado</label>
+  <label>Observações<textarea name="notes" rows="2" placeholder="Endereço, código da reserva, como chegar…"></textarea></label>
+  <div id="photoBox" hidden><label>Fotos<input type="file" id="photos" accept="image/*" multiple></label><div class="pics" id="thumbs"></div></div>
+  <p class="warn" id="ferr"></p>
+  <div class="row"><button class="pri" id="saveBtn">Salvar</button><button type="button" data-close>Cancelar</button></div>
+</form></dialog>
+
+<dialog id="view"><img id="big" alt="Foto ampliada"><div class="row"><button type="button" data-close>Fechar</button></div></dialog>
+
+<dialog id="cfg"><form id="cf">
+  <h3>Ajustar viagem</h3>
+  <label>Nome da viagem<input name="trip"></label>
+  <div class="two"><label>Pessoas<input type="number" name="people" min="1" step="1"></label><label>Orçamento total<input type="number" name="budget" min="0" step="0.01"></label></div>
+  <label>Moeda<select name="cur"><option>BRL</option><option>USD</option><option>EUR</option><option>GBP</option><option>ARS</option><option>CLP</option><option>JPY</option></select></label>
+  <div class="row"><button class="pri">Salvar</button><button type="button" data-close>Cancelar</button></div>
+</form></dialog>
+
+<script src="sync.js"></script>
+<script>
+const $=id=>document.getElementById(id), KEY="roteiro-v1";
+let stops={}, cfg={trip:"Meu roteiro",people:1,budget:0,cur:"BRL"}, col=null, editing=null, assets=null, kept=[];
+const money=v=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:cfg.cur}).format(v);
+const cost=s=>((+s.ticket||0)+(+s.avg||0))*(+cfg.people||1);
+const sorted=()=>Object.entries(stops).sort((a,b)=>(a[1].date+(a[1].time||"99")).localeCompare(b[1].date+(b[1].time||"99")));
+const day=d=>new Date(d+"T12:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"});
+const safe=u=>/^https?:\/\//i.test(u||"")?u:"";
+const mapsOf=s=>safe(s.maps)||"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.name);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function link(t,h){const a=el("a","btn",t);a.href=h;a.target="_blank";a.rel="noopener";return a}
+function btn(t,fn){const b=el("button",null,t);b.type="button";b.onclick=fn;return b}
+
+function render(){
+  $("title").textContent=cfg.trip||"Meu roteiro";
+  const all=sorted(), total=all.reduce((n,[,s])=>n+cost(s),0);
+  $("total").textContent=money(total);
+  let d=`${all.length} ${all.length==1?"local":"locais"} · ${cfg.people} pessoa(s)`;
+  if(+cfg.budget) d+= total<=cfg.budget?` · sobram ${money(cfg.budget-total)}`:` · passou ${money(total-cfg.budget)} do orçamento`;
+  $("detail").textContent=d;
+  renderNext();
+  const L=$("list");L.textContent="";
+  if(!all.length)L.append(el("p","mute","Nenhum local ainda. Toque em “+ Adicionar local”."));
+  let cur="",prev="";
+  for(const [id,s] of all){
+    if(s.date!==cur){cur=s.date;prev="";const h=el("h2");h.append(el("span",null,day(cur)),el("span","mute",money(all.filter(x=>x[1].date===cur).reduce((n,x)=>n+cost(x[1]),0))));L.append(h)}
+    const c=el("div","card"+(s.done?" done":""));
+    c.append(el("div","mute",`${s.time||"sem horário"} · ${s.cat}${s.booked?" · ✓ comprado":""}`),el("h3",null,s.name));
+    c.append(el("div","mute",`Ingresso ${money(+s.ticket||0)} · Ticket médio ${money(+s.avg||0)}`));
+    if(s.time&&s.time===prev)c.append(el("div","warn","Atenção: mesmo horário do local anterior"));
+    prev=s.time;
+    if(s.imgs&&s.imgs.length)c.append(pics(s.imgs));
+    if(s.notes)c.append(el("div",null,s.notes));
+    const r=el("div","row");r.append(link("Maps",mapsOf(s)));if(safe(s.site))r.append(link("Site",s.site));
+    r.append(btn(s.done?"Desmarcar":"Visitado",()=>save(id,{...s,done:!s.done})),btn("Editar",()=>open(id)));
+    const del=btn("Excluir",()=>{if(del.dataset.ok)remove(id);else{del.dataset.ok=1;del.textContent="Confirmar exclusão"}});
+    r.append(del);c.append(r);L.append(c);
+  }
+}
+function pics(ids,onRemove){
+  const w=el("div","pics");
+  ids.forEach(id=>{const d=el("div"),i=el("img");i.src=urls[id]||"";i.alt="Foto do local";i.loading="lazy";i.onclick=()=>{$("big").src=i.src;$("view").showModal()};d.append(i);
+    if(onRemove)d.append(btn("×",()=>onRemove(id)));w.append(d)});
+  return w;
+}
+function thumbs(){$("thumbs").replaceChildren(...pics(kept,id=>{kept=kept.filter(x=>x!==id);thumbs()}).children)}
+async function drop(ids){if(assets)for(const id of ids){try{await assets.delete(id)}catch(e){}}}
+async function shrink(file){
+  try{const b=await createImageBitmap(file),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");
+    c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+    return await new Promise(res=>c.toBlob(x=>res(x||file),"image/jpeg",.85))}catch(e){return file}
+}
+function renderNext(){
+  const n=new Date(),p=x=>String(x).padStart(2,"0"),now=`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}T${p(n.getHours())}:${p(n.getMinutes())}`;
+  const hit=sorted().find(([,s])=>!s.done&&s.date+"T"+(s.time||"23:59")>=now),box=$("next");
+  box.hidden=!hit;box.textContent="";if(!hit)return;
+  const s=hit[1];
+  if(s.imgs&&s.imgs.length){const i=el("img");i.src=urls[s.imgs[0]]||"";i.alt="";box.append(i)}
+  const t=el("div");t.append(el("div","mute","Próxima atração"),el("h3",null,s.name),el("div",null,`${day(s.date)} · ${s.time||"sem horário"}`));box.append(t);
+}
+setInterval(renderNext,60000);
+function localSave(){try{localStorage.setItem(KEY,JSON.stringify({stops,cfg}))}catch(e){$("status").textContent="Não foi possível salvar neste navegador."}}
+async function save(id,v){
+  if(id==="_config")cfg=v;else stops[id]=v;
+  render();mark(id);
+  if(!col)return localSave();
+  try{await col.doc(id).set(v)}catch(e){$("status").textContent="Falha ao salvar. Tente de novo."}
+}
+async function remove(id){
+  drop(stops[id].imgs||[]);
+  delete stops[id];render();mark(id);
+  if(!col)return localSave();
+  try{await col.doc(id).delete()}catch(e){$("status").textContent="Falha ao excluir."}
+}
+function open(id){
+  editing=id;const f=$("f");f.reset();$("dlgTitle").textContent=id?"Editar local":"Novo local";
+  const s=id?stops[id]:null;
+  if(s)for(const e of f.elements){if(!e.name||e.type==="file")continue;if(e.type==="checkbox")e.checked=!!s[e.name];else e.value=s[e.name]??""}
+  kept=[...(s&&s.imgs||[])];thumbs();$("ferr").textContent="";$("photoBox").hidden=!assets;
+  $("dlg").showModal();
+}
+$("add").onclick=()=>open(null);
+$("f").onsubmit=async e=>{
+  e.preventDefault();const f=e.target,sb=$("saveBtn"),id=editing;if(sb.disabled)return;
+  const v=Object.fromEntries(new FormData(f));v.booked=f.elements.booked.checked;v.done=id?!!stops[id].done:false;
+  sb.disabled=true;sb.textContent="Salvando…";const added=[];
+  try{for(const file of $("photos").files){added.push((await assets.upload(await shrink(file))).id)}}
+  catch(x){drop(added);$("ferr").textContent="Não foi possível enviar a foto. Tente outra ou remova a seleção.";sb.disabled=false;sb.textContent="Salvar";return}
+  sb.disabled=false;sb.textContent="Salvar";
+  if(!$("dlg").open){drop(added);return}
+  v.imgs=[...kept,...added];
+  if(id)drop((stops[id].imgs||[]).filter(x=>!kept.includes(x)));
+  save(id||"s"+Date.now().toString(36),v);$("dlg").close()};
+$("cfgBtn").onclick=()=>{for(const e of $("cf").elements)if(e.name)e.value=cfg[e.name];$("cfg").showModal()};
+$("cf").onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));v.people=Math.max(1,+v.people||1);v.budget=+v.budget||0;save("_config",v);$("cfg").close()};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+$("copyBtn").onclick=async()=>{
+  let t=cfg.trip,d="";
+  for(const [,s] of sorted()){if(s.date!==d){d=s.date;t+="\n\n"+day(d)}t+=`\n${s.time||"--:--"} ${s.name}\n${mapsOf(s)}`}
+  try{await navigator.clipboard.writeText(t);$("status").textContent="Roteiro copiado. Cole no WhatsApp."}catch(e){$("status").textContent="Não foi possível copiar."}
+};
+function ready(msg){$("status").textContent=msg;$("add").disabled=$("cfgBtn").disabled=$("shareBtn").disabled=$("joinBtn").disabled=false;render()}
+function useLocal(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j){stops=j.stops||{};cfg=j.cfg||cfg}}catch(e){}ready("Salvo somente neste aparelho.")}
+const urls={};
+const idb=new Promise((ok,no)=>{const q=indexedDB.open("roteiro",1);q.onupgradeneeded=()=>q.result.createObjectStore("fotos");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+async function tx(mode,fn){const db=await idb;return new Promise((ok,no)=>{const t=db.transaction("fotos",mode),q=fn(t.objectStore("fotos"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}
+const store={
+  async upload(blob){const id="f"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await tx("readwrite",o=>o.put(blob,id));urls[id]=URL.createObjectURL(blob);return{id}},
+  async delete(id){await tx("readwrite",o=>o.delete(id));delete urls[id]}
+};
+(async()=>{
+  try{
+    const keys=await tx("readonly",o=>o.getAllKeys());
+    for(const k of keys)urls[k]=URL.createObjectURL(await tx("readonly",o=>o.get(k)));
+    assets=store;
+  }catch(e){}
+  useLocal();
+  syncStart();
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+})();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
